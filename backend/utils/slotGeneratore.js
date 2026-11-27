@@ -1,0 +1,46 @@
+import Availability from "../models/Availability.js"
+import Booking from "../models/Booking.js"
+import {timeOverlap} from './overlap.js'
+import { getDayOfWeek, minutesTotime, timeToMinutes } from "./time.js"
+
+export const generateSlots = async ({userId, service,date})=>{
+    const dayOfWeek = getDayOfWeek(date);
+    const availability = await Availability.findOne({ userId,dayOfWeek})
+
+    if(!availability || availability.slot.length === 0){
+        return [];
+    }
+    const booking = await Booking.find({
+        userid,
+        date,
+        $or:[
+            {status:'confirmed'},
+            {
+                status:'pending_payment',
+                createdAt :{ $gte : new Date(Date.now() - 30 * 60 * 1000)},
+            },
+        ],
+    });
+
+  const slots = [];
+ 
+  availability.slots.forEach((window)=>{
+    let cursor = timeToMinutes(window.startTime);
+    const end = timeToMinutes(window.endTime);
+
+    while(cursor + service.duration <= end){
+        const stratTime = minutesToTime(cursor)
+        const endTIme = minutesToTime(cursor + service.duration)
+        const hasConflict = booking.some((booking)=>{
+            timeOverlap(startTime, endTime, booking.startTime, booking.endTime)
+        });
+
+        if(!hasConflict){
+            slot.push({startTime, endTime});
+        }
+        cursor += service.duration;
+    }
+  });
+
+  return slots;
+};
