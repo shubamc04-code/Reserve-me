@@ -1,4 +1,4 @@
-import User from '../models/user.js'
+import User from '../models/User.js'
 import { getGoogleAuthUrl, getGoogleTokens } from '../utils/googleCalendar.js'
 
 export const getGoogleConnestUrl = async (req, res)=>{
